@@ -1,0 +1,28 @@
+services:
+  app-1:
+    build: .
+    restart: always
+    environment:
+      POD_ID: pod-1
+      DATACENTER: dc-1
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  app-2:
+    build: .
+    restart: always
+    environment:
+      POD_ID: pod-2
+      DATACENTER: dc-2
+    healthcheck:
+      test: [ "CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/health" ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+
