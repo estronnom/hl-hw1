@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -130,11 +131,25 @@ func main() {
 	registry := prometheus.NewRegistry()
 	metrics := newMetrics(registry, podID, datacenter)
 	router := newRouter()
+
+	probability := 0.0
+	if raw := os.Getenv("ERROR_PROBABILITY"); raw != "" {
+		var err error
+		probability, err = strconv.ParseFloat(raw, 64)
+		if err != nil || math.IsNaN(probability) || probability < 0 || probability > 1 {
+			log.Fatal("ERROR_PROBABILITY must be a number between 0 and 1")
+		}
+	}
+	if probability > 0 {
+		router.Use(injectErrors(probability))
+	}
+
 	metricsMux := http.NewServeMux()
 	metricsMux.Handle("GET /metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 	metricsMux.HandleFunc("GET /handlers", handlersHandler(router))
 	metricsServer := &http.Server{Addr: ":9090", Handler: metricsMux}
 	go func() { log.Fatal(metricsServer.ListenAndServe()) }()
+
 	log.Println("listening on :8080")
 	log.Fatal(http.ListenAndServe(":8080", metrics.middleware(router)))
 }
